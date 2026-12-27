@@ -1,1 +1,132 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صانع فيديوهات ستيك مان</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#f5f6fa;color:#202938;
+ font-family:Arial,sans-serif;padding:20px
+}
+header{
+ background:#fff;padding:20px;border-radius:16px;
+ text-align:center;margin-bottom:20px;
+ box-shadow:0 3px 15px #00000008
+}
+h1{font-size:23px;color:#1769aa}
+main{max-width:650px;margin:auto}
+.card{
+ background:white;padding:20px;border-radius:16px;
+ margin-bottom:16px;box-shadow:0 3px 15px #00000008
+}
+label{display:block;font-weight:bold;margin-bottom:10px}
+textarea,input{
+ width:100%;padding:13px;border:1px solid #ddd;
+ border-radius:10px;font-size:15px;margin-bottom:15px
+}
+textarea{height:110px;resize:vertical}
+button{
+ background:#1769aa;color:white;border:0;
+ padding:14px;border-radius:10px;font-size:16px;
+ width:100%;cursor:pointer
+}
+button:hover{background:#105286}
+.preview{
+ background:#fafafa;border:1px solid #ddd;
+ border-radius:12px;padding:15px;text-align:center
+}
+canvas{width:100%;max-width:300px;background:#fff}
+.status{color:#16834a;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>🎬 صانع فيديوهات ستيك مان</h1>
+<p>أنشئ مشاهد دينية متحركة بأسلوبك الخاص</p>
+</header>
+
+<section class="card">
+<label>📝 نص الآية أو التعليق الصوتي</label>
+<textarea id="script" placeholder="اكتب النص هنا..."></textarea>
+
+<label>🎙️ رفع التعليق الصوتي</label>
+<input type="file" id="audio" accept="audio/*">
+
+<button onclick="generate()">إنشاء معاينة الشخصية</button>
+</section>
+
+<section class="card">
+<h3>معاينة شخصية ستيك مان</h3>
+<div class="preview">
+<canvas id="scene" width="600" height="600"></canvas>
+<p>شخصية بلا عيون أو فم أو أنف</p>
+</div>
+<p id="status" class="status">جاهز للعمل</p>
+</section>
+</main>
+
+<script>
+function drawCharacter(){
+ const c=document.getElementById("scene");
+ const x=c.getContext("2d");
+ x.clearRect(0,0,600,600);
+ x.fillStyle="#fff";
+ x.fillRect(0,0,600,600);
+ x.lineWidth=12;
+ x.lineCap="round";
+ x.strokeStyle="#171717";
+
+ // الرأس بلا ملامح
+ x.beginPath();
+ x.arc(300,155,65,0,Math.PI*2);
+ x.fillStyle="#fff";
+ x.fill();
+ x.stroke();
+
+ // الجسم
+ x.beginPath();
+ x.moveTo(300,220);
+ x.lineTo(300,390);
+ x.stroke();
+
+ // الوشاح الأحمر
+ x.fillStyle="#e53935";
+ x.fillRect(265,215,70,20);
+ x.beginPath();
+ x.moveTo(325,230);
+ x.lineTo(365,290);
+ x.lineTo(340,300);
+ x.lineTo(315,235);
+ x.fill();
+
+ // الذراعان
+ x.beginPath();
+ x.moveTo(300,265);
+ x.lineTo(205,335);
+ x.moveTo(300,265);
+ x.lineTo(395,335);
+ x.stroke();
+
+ // الساقان
+ x.beginPath();
+ x.moveTo(300,390);
+ x.lineTo(225,510);
+ x.moveTo(300,390);
+ x.lineTo(375,510);
+ x.stroke();
+}
+
+function generate(){
+ drawCharacter();
+ document.getElementById("status").textContent=
+ "تم رسم الشخصية الأولية بنجاح.";
+}
+drawCharacter();
+</script>
+</body>
+</html>
+
