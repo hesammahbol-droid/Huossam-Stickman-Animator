@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -7,32 +7,16 @@
 <title>صانع فيديوهات ستيك مان</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#f4f5f7;color:#202938;
- font-family:Arial,sans-serif;padding:16px
-}
+body{margin:0;background:#f4f5f7;color:#202938;font-family:Arial,sans-serif;padding:16px}
 main{max-width:700px;margin:auto}
-header,.card{
- background:white;border-radius:16px;
- padding:18px;margin-bottom:16px
-}
+header,.card{background:white;border-radius:16px;padding:18px;margin-bottom:16px}
 header{text-align:center}
 h1{color:#1769aa;font-size:23px}
-canvas{
- width:100%;display:block;border-radius:12px;
- background:#fff
-}
-.controls{display:flex;gap:10px;flex-wrap:wrap}
-button{
- flex:1;border:0;border-radius:10px;padding:13px;
- background:#1769aa;color:white;font-size:16px;
- cursor:pointer
-}
+canvas{width:100%;display:block;border-radius:12px;background:#ffffff}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{flex:1;border:0;border-radius:10px;padding:13px;background:#1769aa;color:white;font-size:16px;cursor:pointer}
 button.active{background:#e53935}
-textarea,input{
- width:100%;padding:12px;border:1px solid #ddd;
- border-radius:10px;margin-top:8px
-}
+textarea,input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin-top:8px}
 textarea{height:90px}
 .status{color:#16834a}
 </style>
@@ -46,7 +30,7 @@ textarea{height:90px}
 
 <section class="card">
 <h3>معاينة الشخصية المتحركة</h3>
-<canvas id="scene" width="600" height="600"></canvas>
+<canvas id="scene" width="600" height="600" aria-label="معاينة شخصية ستيك مان"></canvas>
 <div class="controls">
 <button id="walk" onclick="setMotion('walk')">🚶 المشي</button>
 <button id="run" onclick="setMotion('run')">🏃 الجري</button>
@@ -64,153 +48,311 @@ textarea{height:90px}
 </main>
 
 <script>
-const canvas=document.getElementById("scene");
-const ctx=canvas.getContext("2d");
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
 
-let motion="walk";
-let time=0;
-let lastFrame=0;
+let motion = 'walk', elapsed = 0, lastFrame = 0;
+const TAU = Math.PI * 2;
 
-function setMotion(value){
- motion=value;
- document.querySelectorAll("button").forEach(b=>b.classList.remove("active"));
- document.getElementById(value).classList.add("active");
-
- document.getElementById("status").textContent=
- value==="walk"?"الشخصية تمشي":
- value==="run"?"الشخصية تجري":"الشخصية واقفة";
+function setMotion(value) {
+  motion = value;
+  document.querySelectorAll('.controls button').forEach(b =>
+    b.classList.toggle('active', b.id === value)
+  );
+  document.getElementById('status').textContent =
+    value === 'walk' ? 'الشخصية تمشي' :
+    value === 'run' ? 'الشخصية تجري' : 'الشخصية واقفة';
 }
 
-function line(x1,y1,x2,y2,width=12){
- ctx.beginPath();
- ctx.lineWidth=width;
- ctx.lineCap="round";
- ctx.lineJoin="round";
- ctx.strokeStyle="#171717";
- ctx.moveTo(x1,y1);
- ctx.lineTo(x2,y2);
- ctx.stroke();
+function stroke(a, b, width = 18, color = '#141414') {
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.lineWidth = width;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = color;
+  ctx.stroke();
 }
 
-function circle(x,y,r){
- ctx.beginPath();
- ctx.arc(x,y,r,0,Math.PI*2);
- ctx.fillStyle="#fff";
- ctx.fill();
- ctx.lineWidth=9;
- ctx.strokeStyle="#171717";
- ctx.stroke();
+function circle(x, y, r) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.lineWidth = 12;
+  ctx.strokeStyle = '#141414';
+  ctx.stroke();
 }
 
-function drawCharacter(t){
- const walking=motion==="walk";
- const running=motion==="run";
+// دالة حل المفصل (Inverse Kinematics) بطولين ثابتين
+function solveTwoBoneIK(root, target, len1, len2, bendDir = 1) {
+  const dx = target.x - root.x;
+  const dy = target.y - root.y;
+  const maxReach = (len1 + len2) * 0.996;
+  const minReach = Math.abs(len1 - len2) + 2;
+  const dist = Math.max(minReach, Math.min(maxReach, Math.hypot(dx, dy)));
 
- const speed=running?0.014:walking?0.008:0;
- const phase=t*speed;
+  const baseAngle = Math.atan2(dy, dx);
+  const cosAngle = (len1 * len1 + dist * dist - len2 * len2) / (2 * len1 * dist);
+  const clampedCos = Math.max(-1, Math.min(1, cosAngle));
+  const offsetAngle = Math.acos(clampedCos) * bendDir;
 
- const swing=Math.sin(phase);
- const opposite=Math.sin(phase+Math.PI);
-
- const bounce=walking?Math.abs(swing)*3:
-              running?Math.abs(swing)*9:0;
-
- const cx=300;
- const headY=145+bounce;
- const shoulderY=225+bounce;
- const hipY=385+bounce;
-
- // الرأس بلا ملامح
- circle(cx,headY,57);
-
- // الرقبة
- line(cx,200+bounce,cx,shoulderY,10);
-
- // الجسم
- line(cx,shoulderY,cx,hipY,13);
-
- // الوشاح الأحمر
- ctx.fillStyle="#e53935";
- ctx.beginPath();
- ctx.moveTo(266,214+bounce);
- ctx.lineTo(334,214+bounce);
- ctx.lineTo(330,239+bounce);
- ctx.lineTo(270,239+bounce);
- ctx.fill();
-
- ctx.beginPath();
- ctx.moveTo(327,229+bounce);
- ctx.lineTo(350+swing*6,280+bounce);
- ctx.lineTo(337,286+bounce);
- ctx.lineTo(314,233+bounce);
- ctx.fill();
-
- // الذراعان
- const armSwing=walking?swing*32:
-                running?swing*48:0;
-
- line(cx,shoulderY,220-armSwing,305+bounce,12);
- line(cx,shoulderY,380+armSwing,305+bounce,12);
-
- // الساقان
- const stride=walking?swing*42:
-              running?swing*65:0;
-
- const lift1=walking?Math.max(0,swing)*20:
-             running?Math.max(0,swing)*38:0;
-
- const lift2=walking?Math.max(0,opposite)*20:
-             running?Math.max(0,opposite)*38:0;
-
- const knee1X=255+stride*0.45;
- const knee2X=345-stride*0.45;
-
- const knee1Y=450-lift1*0.5;
- const knee2Y=450-lift2*0.5;
-
- const foot1X=220+stride;
- const foot2X=380-stride;
-
- const foot1Y=510-lift1;
- const foot2Y=510-lift2;
-
- line(cx,hipY,knee1X,knee1Y,13);
- line(knee1X,knee1Y,foot1X,foot1Y,12);
- line(foot1X,foot1Y,foot1X-30,foot1Y,12);
-
- line(cx,hipY,knee2X,knee2Y,13);
- line(knee2X,knee2Y,foot2X,foot2Y,12);
- line(foot2X,foot2Y,foot2X+30,foot2Y,12);
+  const jointAngle = baseAngle + offsetAngle;
+  return {
+    x: root.x + Math.cos(jointAngle) * len1,
+    y: root.y + Math.sin(jointAngle) * len1
+  };
 }
 
-function animate(timestamp){
- if(!lastFrame)lastFrame=timestamp;
- const delta=Math.min(timestamp-lastFrame,40);
- lastFrame=timestamp;
+// رسم ذيل الوشاح الأحمر من الخلف بتأثير الريح (نحو الجهة اليمنى)
+function drawScarfBack(neckPos, t, motionType) {
+  const isRun = motionType === 'run';
+  const isWalk = motionType === 'walk';
 
- if(motion==="walk")time+=delta*60;
- else if(motion==="run")time+=delta*90;
- else time+=delta*12;
+  // شدة الريح ومدى امتداد الوشاح للجهة اليمنى (+x)
+  const windReach = isRun ? 105 : isWalk ? 78 : 54;
+  const waveSpeed = isRun ? 0.015 : isWalk ? 0.010 : 0.006;
+  const waveAmp = isRun ? 14 : isWalk ? 9 : 5;
 
- ctx.clearRect(0,0,600,600);
- ctx.fillStyle="#fff";
- ctx.fillRect(0,0,600,600);
+  const wave1 = Math.sin(t * waveSpeed) * waveAmp;
+  const wave2 = Math.cos(t * waveSpeed * 1.25) * (waveAmp * 1.15);
+  const wave3 = Math.sin(t * waveSpeed * 0.9 + 1.2) * (waveAmp * 0.9);
 
- drawCharacter(time);
+  const startX = neckPos.x + 4;
+  const startY = neckPos.y + 4;
 
- // الأرضية
- ctx.beginPath();
- ctx.strokeStyle="#dedede";
- ctx.lineWidth=3;
- ctx.moveTo(80,520);
- ctx.lineTo(520,520);
- ctx.stroke();
+  ctx.save();
+  ctx.strokeStyle = '#e53935';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
 
- requestAnimationFrame(animate);
+  // الطرف العلوي للوشاح المتطاير من الخلف نحو اليمين
+  ctx.lineWidth = 17;
+  ctx.beginPath();
+  ctx.moveTo(startX, startY);
+  ctx.bezierCurveTo(
+    startX + windReach * 0.35, startY - 8 + wave1 * 0.6,
+    startX + windReach * 0.72, startY + 14 + wave2,
+    startX + windReach, startY - 2 + wave1 * 1.3
+  );
+  ctx.stroke();
+
+  // الطرف السفلي للوشاح المتطاير من الخلف نحو اليمين
+  ctx.lineWidth = 15;
+  ctx.beginPath();
+  ctx.moveTo(startX - 2, startY + 7);
+  ctx.bezierCurveTo(
+    startX + windReach * 0.30, startY + 22 + wave3 * 0.7,
+    startX + windReach * 0.65, startY + 4 + wave1,
+    startX + windReach * 0.88, startY + 20 + wave2 * 1.2
+  );
+  ctx.stroke();
+
+  ctx.restore();
 }
 
-setMotion("walk");
+// رسم طوق الوشاح الأحمر حول الرقبة من الأمام
+function drawScarfCollar(neckPos, t, motionType) {
+  const isRun = motionType === 'run';
+  const flutter = Math.sin(t * 0.01) * (isRun ? 2.5 : 1);
+
+  ctx.save();
+  ctx.strokeStyle = '#e53935';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 20;
+
+  ctx.beginPath();
+  ctx.moveTo(neckPos.x - 24, neckPos.y + 2);
+  ctx.quadraticCurveTo(
+    neckPos.x - 2,
+    neckPos.y + 13 + flutter * 0.5,
+    neckPos.x + 20,
+    neckPos.y + 4 + flutter * 0.3
+  );
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCharacter(t) {
+  const walking = motion === 'walk';
+  const running = motion === 'run';
+  const moving = walking || running;
+
+  const freq = running ? 0.0135 : walking ? 0.0085 : 0.0025;
+  const phase = t * freq;
+
+  // ارتفاع وهبوط الورك المتزامن مع الخطوات
+  const bobAmp = running ? 14 : walking ? 6 : 1.5;
+  const bob = moving ? -Math.abs(Math.sin(phase)) * bobAmp : Math.sin(phase) * bobAmp;
+
+  // ميلان الجذع الطفيف للأمام أثناء المشي والجري
+  const lean = running ? 16 : walking ? 5 : 0;
+
+  const groundY = 511;
+  const cx = 305;
+  const hipY = 360 + bob;
+  const torsoLen = 104;
+
+  const hipCenter = { x: cx, y: hipY };
+  const shoulderCenter = {
+    x: cx + lean,
+    y: hipY - torsoLen
+  };
+  const neckTop = {
+    x: shoulderCenter.x + lean * 0.25,
+    y: shoulderCenter.y - 24
+  };
+  const headCenter = {
+    x: neckTop.x + lean * 0.2,
+    y: neckTop.y - 52
+  };
+
+  // أطوال الأطراف
+  const thighLen = 78;
+  const shinLen = 78;
+  const upperArmLen = 52;
+  const foreArmLen = 52;
+  const limbWidth = 18;
+
+  // ظل بيضاوي خفيف تحت القدمين على الأرضية
+  ctx.save();
+  ctx.fillStyle = 'rgba(20, 20, 20, 0.12)';
+  ctx.beginPath();
+  const shadowRx = running ? 54 : walking ? 48 : 42;
+  ctx.ellipse(cx + lean * 0.3, 520, shadowRx, 7, 0, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+
+  // 1. رسم ذيل الوشاح خلف الجسم أولاً
+  drawScarfBack(neckTop, t, motion);
+
+  // حساب الساقين (Two-Bone IK)
+  const strideX = running ? 80 : walking ? 52 : 0;
+  const liftY = running ? 46 : walking ? 23 : 0;
+
+  const legs = [0, 1].map(i => {
+    const legPhase = phase + (i === 0 ? 0 : Math.PI);
+    const hip = {
+      x: hipCenter.x + (i === 0 ? -4 : 4),
+      y: hipCenter.y
+    };
+
+    let foot, knee;
+    if (!moving) {
+      foot = {
+        x: cx + (i === 0 ? -30 : 30),
+        y: groundY
+      };
+      knee = solveTwoBoneIK(hip, foot, thighLen, shinLen, 1);
+    } else {
+      const xPos = Math.cos(legPhase) * strideX + lean * 0.35;
+      const swingRaw = Math.sin(legPhase);
+      const lift = swingRaw > 0 ? Math.pow(swingRaw, 1.15) * liftY : 0;
+      foot = {
+        x: hip.x + xPos,
+        y: Math.min(groundY, groundY - lift)
+      };
+      knee = solveTwoBoneIK(hip, foot, thighLen, shinLen, 1);
+    }
+
+    return { hip, knee, foot, depth: Math.sin(legPhase) };
+  });
+
+  // حساب الذراعين بانحناءة طفيفة جداً وممدودة بشكل طبيعي
+  const armSwingX = running ? 48 : walking ? 32 : 0;
+
+  const arms = [0, 1].map(i => {
+    const armPhase = phase + (i === 0 ? Math.PI : 0);
+    const shoulder = {
+      x: shoulderCenter.x + (i === 0 ? -3 : 3),
+      y: shoulderCenter.y + 4
+    };
+
+    let hand, elbow;
+    if (!moving) {
+      // في حالة الوقوف: الذراعان ممدودتان لأسفل بجانب الجسم بانحناءة طفيفة جداً
+      const side = i === 0 ? -1 : 1;
+      const idleBreath = Math.sin(phase) * 1.2;
+      hand = {
+        x: shoulder.x + side * 22 + idleBreath * side,
+        y: shoulder.y + 100
+      };
+      // انحناءة طفيفة جداً للخارج (bendDir = -side)
+      elbow = solveTwoBoneIK(shoulder, hand, upperArmLen, foreArmLen, -side);
+    } else {
+      // في المشي والجري: تأرجح عكس الساقين مع انحناءة خفيفة جداً ومريحة عند المرفق
+      const swingAngle = Math.cos(armPhase) * (running ? 0.46 : 0.31) + (lean * 0.015);
+      const reachLen = running ? 96 : 101; // قريب من الطول الكامل (104) لتقليل الثني
+      hand = {
+        x: shoulder.x + Math.sin(swingAngle) * reachLen + (Math.cos(armPhase) * armSwingX * 0.15),
+        y: shoulder.y + Math.cos(swingAngle) * reachLen
+      };
+      elbow = solveTwoBoneIK(shoulder, hand, upperArmLen, foreArmLen, -1);
+    }
+
+    return { shoulder, elbow, hand, depth: Math.sin(armPhase) };
+  });
+
+  const drawLimb = (a, b, c) => {
+    stroke(a, b, limbWidth);
+    stroke(b, c, limbWidth);
+  };
+
+  // رسم الأطراف الخلفية
+  if (legs[0].depth < legs[1].depth) drawLimb(legs[0].hip, legs[0].knee, legs[0].foot);
+  else drawLimb(legs[1].hip, legs[1].knee, legs[1].foot);
+
+  if (arms[0].depth < arms[1].depth) drawLimb(arms[0].shoulder, arms[0].elbow, arms[0].hand);
+  else drawLimb(arms[1].shoulder, arms[1].elbow, arms[1].hand);
+
+  // الجذع والرقبة
+  stroke(hipCenter, neckTop, limbWidth);
+
+  // طوق الوشاح حول الرقبة
+  drawScarfCollar(neckTop, t, motion);
+
+  // رسم الأطراف الأمامية
+  if (legs[0].depth >= legs[1].depth) drawLimb(legs[0].hip, legs[0].knee, legs[0].foot);
+  else drawLimb(legs[1].hip, legs[1].knee, legs[1].foot);
+
+  if (arms[0].depth >= arms[1].depth) drawLimb(arms[0].shoulder, arms[0].elbow, arms[0].hand);
+  else drawLimb(arms[1].shoulder, arms[1].elbow, arms[1].hand);
+
+  // الرأس الأبيض الكبير بإطار أسود سميك
+  circle(headCenter.x, headCenter.y, 54);
+}
+
+function animate(timestamp) {
+  if (!lastFrame) lastFrame = timestamp;
+  const delta = Math.min(timestamp - lastFrame, 40);
+  lastFrame = timestamp;
+
+  if (motion === 'walk') elapsed += delta * 1.0;
+  else if (motion === 'run') elapsed += delta * 1.35;
+  else elapsed += delta * 0.6;
+
+  // خلفية بيضاء نقية بالكامل
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 600, 600);
+
+  // خط أرضية بسيط داكن في الأسفل عند y=520
+  ctx.beginPath();
+  ctx.strokeStyle = '#1f2421';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.moveTo(40, 520);
+  ctx.lineTo(560, 520);
+  ctx.stroke();
+
+  drawCharacter(elapsed);
+  requestAnimationFrame(animate);
+}
+
+setMotion('walk');
 requestAnimationFrame(animate);
 </script>
 </body>
 </html>
+```
