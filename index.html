@@ -1,134 +1,77 @@
 
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>صانع فيديوهات ستيك مان</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f4f5f7;color:#202938;font-family:Arial;padding:16px}
-main{max-width:700px;margin:auto}
-header,.card{background:white;border-radius:16px;padding:18px;margin-bottom:16px}
-header{text-align:center}
-h1{color:#1769aa;font-size:23px}
-canvas{width:100%;display:block;border-radius:12px;background:#fff}
-button{border:0;border-radius:10px;padding:13px;background:#1769aa;color:white;font-size:16px;cursor:pointer}
-.controls{display:flex;gap:10px;flex-wrap:wrap}
-.controls button{flex:1}
-textarea{width:100%;height:90px;padding:12px;border:1px solid #ddd;border-radius:10px}
-</style>
-</head>
-<body>
-<main>
-<header>
-<h1>🎬 صانع فيديوهات ستيك مان</h1>
-<p>استوديو الرسوم المتحركة الدينية</p>
-</header>
-
-<section class="card">
-<h3>معاينة الشخصية الجديدة</h3>
-<canvas id="scene" width="600" height="600"></canvas>
-<div class="controls">
-<button onclick="setMotion('walk')">🚶 المشي</button>
-<button onclick="setMotion('run')">🏃 الجري</button>
-<button onclick="setMotion('idle')">🧍 الوقوف</button>
-</div>
-<p id="status">الشخصية جاهزة</p>
-</section>
-
-<section class="card">
-<h3>التعليق الصوتي</h3>
-<textarea id="script" placeholder="اكتب الآية أو التعليق الصوتي هنا..."></textarea>
-<br><br>
-<input type="file" id="audio" accept="audio/*">
-</section>
-</main>
-
-<script>
-const canvas=document.getElementById("scene");
-const ctx=canvas.getContext("2d");
-let motion="walk";
-let time=0;
-
-function setMotion(m){
- motion=m;
- document.getElementById("status").textContent=
- m==="walk"?"الشخصية تمشي":m==="run"?"الشخصية تجري":"الشخصية واقفة";
-}
-
-function line(x1,y1,x2,y2,w=11){
- ctx.beginPath();
- ctx.lineWidth=w;
- ctx.lineCap="round";
- ctx.strokeStyle="#171717";
- ctx.moveTo(x1,y1);
- ctx.lineTo(x2,y2);
- ctx.stroke();
-}
-
-function circle(x,y,r){
- ctx.beginPath();
- ctx.arc(x,y,r,0,Math.PI*2);
- ctx.fillStyle="#fff";
- ctx.fill();
- ctx.lineWidth=9;
- ctx.strokeStyle="#171717";
- ctx.stroke();
-}
-
 function draw(){
  ctx.clearRect(0,0,600,600);
  ctx.fillStyle="#fff";
  ctx.fillRect(0,0,600,600);
 
- const speed=motion==="run"?0.14:motion==="walk"?0.065:0;
- const swing=Math.sin(time*speed);
- const bounce=motion==="idle"?0:Math.abs(swing)*7;
+ const running = motion==="run";
+ const walking = motion==="walk";
+ const speed = running ? 0.17 : walking ? 0.085 : 0;
+
+ const phase = time * speed;
+ const cycle = Math.sin(phase);
+ const opposite = Math.sin(phase + Math.PI);
+
+ const lift = walking ? Math.max(0,cycle)*20 :
+              running ? Math.max(0,cycle)*38 : 0;
+ const bounce = walking ? Math.abs(cycle)*3 :
+                running ? Math.abs(cycle)*9 : 0;
+
  const cx=300;
  const headY=145+bounce;
  const shoulderY=225+bounce;
  const hipY=385+bounce;
 
- // الرأس
+ // الرأس والجسم
  circle(cx,headY,57);
-
- // الرقبة
- line(cx,200+bounce,cx,225+bounce,10);
-
- // الجسم
+ line(cx,200+bounce,cx,shoulderY,10);
  line(cx,shoulderY,cx,hipY,13);
 
- // الوشاح الأحمر
+ // الوشاح
  ctx.fillStyle="#e53935";
+ ctx.fillRect(267,214+bounce,66,23);
  ctx.beginPath();
- ctx.moveTo(267,214+bounce);
- ctx.lineTo(333,214+bounce);
- ctx.lineTo(330,238+bounce);
- ctx.lineTo(270,238+bounce);
- ctx.fill();
- ctx.beginPath();
- ctx.moveTo(327,229+bounce);
- ctx.lineTo(357,278+bounce);
+ ctx.moveTo(325,229+bounce);
+ ctx.lineTo(356+cycle*5,280+bounce);
  ctx.lineTo(337,286+bounce);
  ctx.lineTo(313,233+bounce);
  ctx.fill();
 
- // الذراعان
- const arm=swing*42;
- line(cx,shoulderY,225+arm,310+bounce,12);
- line(cx,shoulderY,375-arm,310+bounce,12);
+ // الذراعان: عكس حركة الساقين
+ const armSwing=walking?cycle*30:running?cycle*48:0;
+ line(cx,shoulderY,220-armSwing,305+bounce,12);
+ line(cx,shoulderY,380+armSwing,305+bounce,12);
 
- // الساقان
- const leg=swing*(motion==="run"?65:40);
- line(cx,hipY,245+leg,505+bounce,13);
- line(cx,hipY,355-leg,505+bounce,13);
+ // حركة الساقين مع رفع القدم وثني الركبة
+ const stride=walking?cycle*42:running?cycle*65:0;
+ const lift1=walking?Math.max(0,cycle)*20:
+             running?Math.max(0,cycle)*38:0;
+ const lift2=walking?Math.max(0,opposite)*20:
+             running?Math.max(0,opposite)*38:0;
 
- // القدمان
- line(245+leg,505+bounce,210+leg,505+bounce,12);
- line(355-leg,505+bounce,390-leg,505+bounce,12);
+ const knee1X=255+stride*0.45;
+ const knee2X=345-stride*0.45;
 
- // أرضية
+ const knee1Y=450-lift1*0.5;
+ const knee2Y=450-lift2*0.5;
+
+ const foot1X=220+stride;
+ const foot2X=380-stride;
+
+ const foot1Y=510-lift1;
+ const foot2Y=510-lift2;
+
+ // الرجل الأولى
+ line(cx,hipY,knee1X,knee1Y,13);
+ line(knee1X,knee1Y,foot1X,foot1Y,12);
+ line(foot1X,foot1Y,foot1X-30,foot1Y,12);
+
+ // الرجل الثانية
+ line(cx,hipY,knee2X,knee2Y,13);
+ line(knee2X,knee2Y,foot2X,foot2Y,12);
+ line(foot2X,foot2Y,foot2X+30,foot2Y,12);
+
+ // الأرض
  ctx.beginPath();
  ctx.strokeStyle="#dedede";
  ctx.lineWidth=3;
@@ -139,7 +82,3 @@ function draw(){
  time++;
  requestAnimationFrame(draw);
 }
-draw();
-</script>
-</body>
-</html>
